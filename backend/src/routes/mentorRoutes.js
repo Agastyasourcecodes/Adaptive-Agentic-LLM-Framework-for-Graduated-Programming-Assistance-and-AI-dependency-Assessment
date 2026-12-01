@@ -3,6 +3,7 @@ import ProblemAttempt from "../models/ProblemAttempt.js";
 import * as hintController from "../controllers/hintController.js";
 import { runAnalysisPipeline, runHintPipeline } from "../agents/orchestrator.js";
 import { listProviders, DEFAULT_PROVIDER } from "../services/llmRouter.js";
+import { requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
@@ -39,11 +40,12 @@ router.get("/providers", (req, res) => {
   res.json({ default: DEFAULT_PROVIDER, providers: listProviders() });
 });
 
-router.post("/analyze", async (req, res) => {
+router.post("/analyze", requireAuth, async (req, res) => {
   try {
-    const { studentId, problemText, code, provider } = req.body;
-    if (!studentId || !problemText) {
-      return res.status(400).json({ error: "studentId and problemText are required" });
+    const studentId = req.user.id;
+    const { problemText, code, provider } = req.body;
+    if (!problemText) {
+      return res.status(400).json({ error: "problemText is required" });
     }
     const key = problemKeyFor(problemText);
     const out = await runAnalysisPipeline({ studentId, key, problemText, code, provider });
@@ -65,11 +67,12 @@ router.post("/analyze", async (req, res) => {
   }
 });
 
-router.post("/hint", async (req, res) => {
+router.post("/hint", requireAuth, async (req, res) => {
   try {
-    const { studentId, problemText, code, provider } = req.body;
-    if (!studentId || !problemText) {
-      return res.status(400).json({ error: "studentId and problemText are required" });
+    const studentId = req.user.id;
+    const { problemText, code, provider } = req.body;
+    if (!problemText) {
+      return res.status(400).json({ error: "problemText is required" });
     }
     const key = problemKeyFor(problemText);
     const out = await runHintPipeline({ studentId, key, problemText, code, provider });
@@ -91,11 +94,12 @@ router.post("/hint", async (req, res) => {
   }
 });
 
-router.post("/submit", async (req, res) => {
+router.post("/submit", requireAuth, async (req, res) => {
   try {
-    const { studentId, problemText, solved, giveUp } = req.body;
-    if (!studentId || !problemText) {
-      return res.status(400).json({ error: "studentId and problemText are required" });
+    const studentId = req.user.id;
+    const { problemText, solved, giveUp } = req.body;
+    if (!problemText) {
+      return res.status(400).json({ error: "problemText is required" });
     }
     const key = problemKeyFor(problemText);
     const session = hintController.getOrCreateSession(studentId, key, problemText);

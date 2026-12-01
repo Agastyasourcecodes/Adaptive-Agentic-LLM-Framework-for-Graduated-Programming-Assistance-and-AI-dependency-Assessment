@@ -1,13 +1,15 @@
 import express from "express";
 import * as analyticsController from "../controllers/analyticsController.js";
+import { requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
-/** GET /api/analytics/dashboard?studentId=demo-student-1 */
+router.use(requireAuth);
+
+/** GET /api/analytics/dashboard */
 router.get("/dashboard", async (req, res) => {
   try {
-    const studentId = req.query.studentId || process.env.DEMO_STUDENT_ID || "demo-student-1";
-    const data = await analyticsController.getDashboard(studentId);
+    const data = await analyticsController.getDashboard(req.user.id);
     res.json(data);
   } catch (err) {
     console.error("[analytics/dashboard] error:", err);
@@ -16,14 +18,13 @@ router.get("/dashboard", async (req, res) => {
 });
 
 /**
- * GET /api/analytics/problems?studentId=demo-student-1
+ * GET /api/analytics/problems
  * Per-problem H / I / R / T / ADS breakdown + the original problem statement
  * for every attempt on record, most recent first.
  */
 router.get("/problems", async (req, res) => {
   try {
-    const studentId = req.query.studentId || process.env.DEMO_STUDENT_ID || "demo-student-1";
-    const data = await analyticsController.getProblemMetrics(studentId);
+    const data = await analyticsController.getProblemMetrics(req.user.id);
     res.json(data);
   } catch (err) {
     console.error("[analytics/problems] error:", err);
@@ -32,13 +33,12 @@ router.get("/problems", async (req, res) => {
 });
 
 /**
- * GET /api/analytics/problems/:id?studentId=demo-student-1
+ * GET /api/analytics/problems/:id
  * Same breakdown for a single attempt, for an expanded/detail view.
  */
 router.get("/problems/:id", async (req, res) => {
   try {
-    const studentId = req.query.studentId || process.env.DEMO_STUDENT_ID || "demo-student-1";
-    const data = await analyticsController.getProblemMetricById(studentId, req.params.id);
+    const data = await analyticsController.getProblemMetricById(req.user.id, req.params.id);
     if (!data) return res.status(404).json({ error: "Problem attempt not found." });
     res.json(data);
   } catch (err) {
