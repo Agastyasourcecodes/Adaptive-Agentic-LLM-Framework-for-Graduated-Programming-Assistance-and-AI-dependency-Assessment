@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
+import { BarChart3 } from "lucide-react";
 import Workspace from "../components/Workspace";
 import ModelSelector from "../components/ModelSelector";
 import AgentPipeline from "../components/AgentPipeline";
@@ -18,7 +19,7 @@ const TABS = [
 
 function loadProvider() {
   try {
-    return localStorage.getItem(STORAGE_KEY) || "qwen"; // Qwen is the default
+    return localStorage.getItem(STORAGE_KEY) || "qwen";
   } catch {
     return "qwen";
   }
@@ -27,7 +28,7 @@ function loadProvider() {
 export default function WorkspacePage() {
   const [provider, setProvider] = useState(loadProvider);
   const [providers, setProviders] = useState(null);
-  const [running, setRunning] = useState(null); // "analyze" | "hint" | null
+  const [running, setRunning] = useState(null);
   const [trace, setTrace] = useState(null);
   const [traceKind, setTraceKind] = useState(null);
   const [level, setLevel] = useState(0);
@@ -38,7 +39,7 @@ export default function WorkspacePage() {
       const res = await api.getProviders();
       setProviders(res.providers);
     } catch {
-      setProviders(null); // backend unreachable — selector shows static defaults
+      setProviders(null);
     }
   }, []);
 
@@ -51,7 +52,7 @@ export default function WorkspacePage() {
     try {
       localStorage.setItem(STORAGE_KEY, id);
     } catch {
-      /* storage unavailable — selection just isn't persisted */
+      /* storage unavailable */
     }
   }
 
@@ -72,21 +73,27 @@ export default function WorkspacePage() {
       setTraceKind(kind);
     }
     if (typeof l === "number") setLevel(l);
-    refreshProviders(); // pick up cool-down state after quota errors
+    refreshProviders();
   }
 
   return (
-    <main className="max-w-6xl mx-auto px-6 py-8 space-y-8">
-      <section>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-serif text-lg text-ink">Workspace</h2>
-          <Link to="/" className="btn-secondary">
-            ← Dashboard
+    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-10 animate-fade-up">
+      <section className="space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <div className="section-eyebrow mb-2">Interactive Lab</div>
+            <h1 className="font-display text-3xl font-bold text-ink">Workspace</h1>
+            <p className="text-sm text-graphite font-medium mt-1">
+              Analyze your attempt, step through graduated L1–L6 hints, and submit when finished.
+            </p>
+          </div>
+          <Link to="/dashboard" className="btn-secondary self-start sm:self-auto">
+            <BarChart3 className="w-4 h-4" />
+            View Dashboard
           </Link>
         </div>
-        <div className="card">
-          <ModelSelector providers={providers} value={provider} onChange={choose} disabled={running !== null} />
-        </div>
+
+        <ModelSelector providers={providers} value={provider} onChange={choose} disabled={running !== null} />
       </section>
 
       <section className="grid lg:grid-cols-3 gap-6 items-start">
@@ -99,27 +106,38 @@ export default function WorkspacePage() {
         </div>
       </section>
 
-      <section>
-        <h2 className="font-serif text-lg text-ink mb-1">Framework</h2>
-        <p className="text-sm text-muted mb-4">How the agents, the level controller and the model router fit together.</p>
-        <div className="flex gap-2 border-b border-line mb-4" role="tablist">
+      <section className="space-y-4">
+        <div>
+          <div className="section-eyebrow mb-2">Under the Hood</div>
+          <h2 className="font-display text-2xl font-bold text-ink">Framework Architecture</h2>
+          <p className="text-sm text-graphite font-medium mt-1">
+            How the agents, the deterministic level controller, and the model router interact.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2" role="tablist">
           {TABS.map((t) => (
             <button
               key={t.id}
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`text-sm px-3 py-2 border-b-2 -mb-px transition-colors ${
-                tab === t.id ? "border-accent text-ink font-medium" : "border-transparent text-muted hover:text-ink"
+              className={`font-display text-sm font-semibold px-4 py-2 rounded-2xl border-2 border-ink transition-all duration-150 ${
+                tab === t.id
+                  ? "bg-butter shadow-brutal-sm text-ink"
+                  : "bg-ivory text-graphite hover:bg-butterSoft/60"
               }`}
             >
               {t.label}
             </button>
           ))}
         </div>
-        {tab === "arch" && <ArchitectureDiagram />}
-        {tab === "esc" && <EscalationDiagram currentLevel={level} />}
-        {tab === "route" && <FallbackDiagram />}
+
+        <div className="animate-fade-up" key={tab}>
+          {tab === "arch" && <ArchitectureDiagram />}
+          {tab === "esc" && <EscalationDiagram currentLevel={level} />}
+          {tab === "route" && <FallbackDiagram />}
+        </div>
       </section>
     </main>
   );

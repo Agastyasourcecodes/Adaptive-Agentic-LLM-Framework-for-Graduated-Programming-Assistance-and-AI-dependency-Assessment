@@ -34,12 +34,12 @@ export default function ArchitectureDiagram() {
 
       {/* regenerate loop */}
       <Arrow d="M640 130 V156 H560 V132" kind="dashed" color="tan" />
-      <text x="600" y="172" textAnchor="middle" fontSize="10" fill={C.tan} fontStyle="italic">
+      <text x="600" y="172" textAnchor="middle" fontSize="10" fontWeight="500" fill={C.tan}>
         violation → regenerate (1×)
       </text>
 
       {/* router */}
-      <rect x="169" y="215" width="418" height="46" rx="3" fill={C.soft} stroke={C.accent} strokeWidth="1.2" />
+      <rect x="169" y="215" width="418" height="46" rx="12" fill={C.soft} stroke={C.ink} strokeWidth="2" />
       <text x="378" y="235" textAnchor="middle" fontSize="12" fontWeight="600" fill={C.ink}>
         LLM Router
       </text>
@@ -52,7 +52,7 @@ export default function ArchitectureDiagram() {
       {/* providers */}
       <Node x={169} y={300} w={126} h={54} kind="det" title="Qwen · Ollama" sub="local · DEFAULT" />
       <Node x={315} y={300} w={126} h={54} kind="det" title="Gemini API" sub="key required" />
-      <Node x={461} y={300} w={126} h={54} kind="det" title="Grok API" sub="key required" />
+      <Node x={461} y={300} w={126} h={54} kind="det" title="Groq API" sub="key required" />
       <Arrow d="M232 261 V300" color="accent" />
       <Arrow d="M378 261 V300" color="accent" />
       <Arrow d="M524 261 V300" color="accent" />
@@ -60,13 +60,13 @@ export default function ArchitectureDiagram() {
       {/* fallback bus */}
       <path d="M378 354 V384 M524 354 V384 H232" fill="none" stroke={C.tan} strokeWidth="1.3" strokeDasharray="5 4" />
       <path d="M232 384 V356" fill="none" stroke={C.tan} strokeWidth="1.3" strokeDasharray="5 4" markerEnd="url(#arrTan)" />
-      <text x="378" y="404" textAnchor="middle" fontSize="10" fill={C.tan} fontStyle="italic">
+      <text x="378" y="404" textAnchor="middle" fontSize="10" fontWeight="500" fill={C.tan}>
         fallback on: no key · quota · auth · timeout · 5xx · empty
       </text>
 
       {/* analytics lane */}
       <Node x={640} y={215} w={235} h={46} title="Scoring Service" sub="pure JS · H I R T · ADS · Skill" />
-      <Node x={640} y={300} w={235} h={54} kind="store" title="MongoDB" sub="ProblemAttempt history" />
+      <Node x={640} y={300} w={235} h={54} kind="store" title="MongoDB" sub="ProblemAttempt &amp; User" />
       <Node x={640} y={385} w={235} h={46} kind="io" title="Dashboard page" sub="trends · distribution" />
       <Arrow d="M810 130 V215" color="accent" />
       <Arrow d="M757 261 V300" color="accent" />
@@ -76,9 +76,9 @@ export default function ArchitectureDiagram() {
         x={25}
         y={215}
         items={[
-          { fill: C.accent, stroke: C.accent, label: "LLM-driven" },
-          { fill: "#fff", stroke: C.accent, label: "Deterministic" },
-          { fill: C.tanSoft, stroke: C.tan, label: "Persistence" }
+          { fill: C.lavender, stroke: C.ink, label: "LLM-driven" },
+          { fill: "#FFFFFF", stroke: C.ink, label: "Deterministic" },
+          { fill: C.tanSoft, stroke: C.ink, label: "Persistence" }
         ]}
       />
     </DiagramFrame>

@@ -2,38 +2,99 @@
 @tailwind components;
 @tailwind utilities;
 
-html {
-  -webkit-font-smoothing: antialiased;
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-cream text-ink font-sans overflow-x-hidden;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-display tracking-[-0.02em];
+  }
+
+  ::selection {
+    background: #FFE57F;
+    color: #1C1917;
+  }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #FFF3C4;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1C1917;
+    border-radius: 9999px;
+    border: 1.5px solid #FFF3C4;
+  }
 }
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+@layer components {
+  .surface-panel {
+    @apply bg-ivory border-2 border-ink rounded-2xl shadow-brutal transition-transform duration-150;
+  }
+
+  .card {
+    @apply surface-panel p-5 sm:p-6;
+  }
+
+  .card-title {
+    @apply font-display text-xs uppercase tracking-[0.09em] text-ink mb-3 font-semibold inline-flex items-center gap-1.5 bg-butterSoft border border-ink/80 px-2.5 py-0.5 rounded-lg;
+  }
+
+  .section-eyebrow {
+    @apply inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.1em] text-ink font-semibold bg-lavenderSoft border border-ink/80 px-3 py-1 rounded-full;
+  }
+
+  .metric-value {
+    @apply font-display text-3xl sm:text-4xl font-semibold tracking-tight text-ink tabular-nums;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 bg-butter text-ink font-display font-semibold text-sm px-5 py-2.5 rounded-xl border-2 border-ink shadow-brutal-sm hover:-translate-y-0.5 hover:bg-[#FFD94A] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all duration-150 disabled:opacity-45 disabled:cursor-not-allowed disabled:transform-none;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 bg-ivory text-ink font-display font-semibold text-sm px-4 py-2.5 rounded-xl border-2 border-ink shadow-brutal-sm hover:-translate-y-0.5 hover:bg-skySoft active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all duration-150 disabled:opacity-45 disabled:cursor-not-allowed disabled:transform-none;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 text-graphite hover:text-ink hover:bg-butterSoft/70 text-sm font-semibold px-3 py-2 rounded-xl border border-transparent hover:border-ink/40 transition-all duration-150;
+  }
+
+  .input-field {
+    @apply w-full border-[1.5px] border-ink rounded-xl px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/75 bg-ivory focus:outline-none focus:bg-butterSoft/30 focus:shadow-brutal-sm transition-all duration-150;
+  }
+
+  .input-field-error {
+    @apply border-terracotta bg-terracottaSoft/40 focus:bg-terracottaSoft/60;
+  }
+
+  .level-badge {
+    @apply inline-flex items-center gap-1.5 border border-ink/80 bg-lavenderSoft text-ink text-xs px-2.5 py-0.5 rounded-full font-mono font-semibold;
+  }
+
+  .link-underline {
+    @apply inline-flex items-center gap-1 text-ink font-semibold underline decoration-2 decoration-peach underline-offset-4 hover:text-terracotta transition-colors;
+  }
 }
 
-.card {
-  @apply bg-white border border-line rounded-sm p-5;
-}
-
-.card-title {
-  @apply text-xs uppercase tracking-wide text-muted mb-3 font-medium;
-}
-
-.metric-value {
-  @apply font-serif text-3xl text-ink;
-}
-
-.btn-primary {
-  @apply bg-accent text-white text-sm px-4 py-2 rounded-sm hover:bg-[#233246] transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
-}
-
-.btn-secondary {
-  @apply bg-white text-ink text-sm px-4 py-2 rounded-sm border border-line hover:border-ink transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
-}
-
-.input-field {
-  @apply w-full border border-line rounded-sm px-3 py-2 text-sm bg-white focus:outline-none focus:border-accent transition-colors;
-}
-
-.level-badge {
-  @apply inline-flex items-center gap-2 border border-accent text-accent text-xs px-2.5 py-1 rounded-sm font-medium;
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-bob-cheerful,
+  .animate-wiggle-gentle,
+  .animate-wave-arm,
+  .animate-blink-eyes,
+  .animate-float-doodle,
+  .animate-cursor-blink,
+  .animate-dash-flow {
+    animation: none !important;
+  }
 }
