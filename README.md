@@ -177,3 +177,56 @@ History records store only: `problem, attempts, aiIterations, highestHint, timeT
 - Swap the Coding Skill formula weights in one place (`scoringService.js`) — the UI picks up the change automatically via the Research Panel.
 - Multi-student support: the backend already keys everything by `studentId`; add an auth layer and pass a real ID instead of the single `demo-student-1` used in this prototype.
 - Replace `docs/research-documentation.pdf` with the real methodology paper — no code changes needed.
+
+---
+
+## RAG Pipeline (MongoDB Atlas Vector Search)
+
+The backend augments graduated hints with curated teaching notes retrieved via **MongoDB Atlas Vector Search** (`$vectorSearch`). After `hintController.js` selects the next hint level (`L1`–`L6`), `selectHintLevelWithContext` queries up to **3** relevant chunks for the current problem whose `minHintLevel` is `<= selectedLevel`. If vector search fails or returns no results, the pipeline falls back transparently to the base hint prompt.
+
+### 1. Configure the Atlas Vector Search Index
+
+1. Open your MongoDB Atlas cluster → **Atlas Search / Vector Search** → **Create Search Index** → **JSON Editor**.
+2. Select database **`adaptive_ai_coding_mentor`** and collection **`teachingnotechunks`**.
+3. Name the index **`teaching_notes_vector_index`** (or set `ATLAS_VECTOR_INDEX_NAME` in `backend/.env`).
+4. Paste the index definition (also saved at `backend/src/config/atlasVectorIndex.json`):
+
+```json
+{
+  "fields": [
+    {
+      "type": "vector",
+      "path": "embedding",
+      "numDimensions": 768,
+      "similarity": "cosine"
+    },
+    {
+      "type": "filter",
+      "path": "problemId"
+    },
+    {
+      "type": "filter",
+      "path": "minHintLevel"
+    }
+  ]
+}
+```
+
+### 2. Optional Environment Variables (`backend/.env`)
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `ATLAS_VECTOR_INDEX_NAME` | `teaching_notes_vector_index` | Atlas Vector Search index name |
+| `EMBEDDING_PROVIDER` | `gemini` (if `GEMINI_API_KEY` set, else `ollama`) | `gemini` or `ollama` |
+| `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` | Gemini embedding model |
+| `OLLAMA_EMBEDDING_MODEL` | `nomic-embed-text` | Local Ollama embedding model |
+| `EMBEDDING_DIMENSIONS` | `768` | Must match `numDimensions` in Atlas |
+
+### 3. Run the Ingestion Script
+
+From `backend/`:
+
+```bash
+npm run ingest              # embeds & upserts curated teaching notes into teachingnotechunks
+npm run ingest -- --reset   # clears existing chunks first, then re-ingests
+```

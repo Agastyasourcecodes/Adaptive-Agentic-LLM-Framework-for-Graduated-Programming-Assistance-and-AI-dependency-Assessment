@@ -1,9 +1,12 @@
 /**
  * hintController.js
  * ------------------
- * Decides WHICH hint level (1-6) the student should receive next.
- * Pure application logic — no LLM call happens here.
+ * Decides WHICH hint level (1-6) the student should receive next using
+ * deterministic escalation rules, then retrieves up to 3 curated teaching
+ * note chunks via Atlas Vector Search with minHintLevel <= selected level.
  */
+import { inferProblemId } from "../data/teachingNotes.js";
+import { retrieveTeachingNotes } from "../services/ragService.js";
 
 export const LEVELS = {
   1: "Nudge",
@@ -73,6 +76,39 @@ export function decideNextLevel(session, opts = {}) {
   return explainNextLevel(session, opts).level;
 }
 
+/**
+ * Select the next hint level via explainNextLevel(), then retrieve up to 3
+ * curated teaching note chunks for the current problem whose minHintLevel is
+ * at or below the selected hint level. Falls back gracefully to empty notes.
+ */
+export async function selectHintLevelWithContext(
+  session,
+  { repeatedMistake = false, problemId = null, problemText = "", code = "", limit = 3 } = {}
+) {
+  const decision = explainNextLevel(session, { repeatedMistake });
+  const text = problemText || session.problemText || "";
+  const resolvedProblemId = problemId || inferProblemId(text);
+
+  const rag = await retrieveTeachingNotes({
+    problemId: resolvedProblemId,
+    problemText: text,
+    code,
+    hintLevel: decision.level,
+    limit: Math.min(3, limit)
+  });
+
+  return {
+    decision,
+    retrievedNotes: rag.chunks,
+    ragMeta: {
+      problemId: resolvedProblemId,
+      count: rag.chunks.length,
+      usedFallback: rag.usedFallback,
+      reason: rag.reason
+    }
+  };
+}
+
 export function recordHintGiven(session, level) {
   session.hintsGiven.push(level);
   session.aiIterations += 1;
@@ -118,6 +154,7 @@ export default {
   clearSession,
   decideNextLevel,
   explainNextLevel,
+  selectHintLevelWithContext,
   recordHintGiven,
   recordAttempt,
   timeToFirstHelpSeconds,

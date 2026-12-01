@@ -29,12 +29,19 @@ language as the student's code, with a short explanation of the fix.`
 
 const LEVEL_SHORT = { 1: "Nudge", 2: "Concept", 3: "Direction", 4: "Algorithm", 5: "Pseudocode", 6: "Implementation" };
 
-function buildHintPrompt({ level, problemText, studentCode, priorHints, reinforce }) {
+function buildHintPrompt({ level, problemText, studentCode, priorHints, reinforce, retrievedNotes = [] }) {
   const priorHintsBlock = priorHints.length
     ? `Hints already given at lower levels (do not repeat them verbatim, build on them):\n${priorHints
         .map((h) => `- L${h.level}: ${h.text}`)
         .join("\n")}`
     : "No hints have been given yet.";
+
+  const notesBlock =
+    Array.isArray(retrievedNotes) && retrievedNotes.length > 0
+      ? `\nCurated teaching notes (reference context — adapt strictly to level ${level} ONLY, never reveal higher-level details):\n${retrievedNotes
+          .map((n) => `- [L${n.minHintLevel}+ | ${n.source}] ${n.content}`)
+          .join("\n")}\n`
+      : "";
 
   const reinforcement = reinforce
     ? `\nCORRECTION: your previous attempt violated the level constraints (${reinforce}). Rewrite it so it strictly obeys level ${level}. Contain NO code unless the level explicitly allows it.\n`
@@ -62,7 +69,7 @@ ${studentCode || "(no code submitted yet)"}
 """
 
 ${priorHintsBlock}
-
+${notesBlock}
 Reminder: you must respond at level ${level} ONLY. Do not reveal information
 belonging to a higher level, even if it seems more helpful. Now provide the
 level ${level} (${LEVEL_SHORT[level]}) hint.`;
@@ -110,8 +117,8 @@ export async function analyzeSubmission({ problemText, studentCode, provider }) 
 }
 
 /** @returns {{ text, meta }} */
-export async function generateHint({ level, problemText, studentCode, priorHints, provider, reinforce }) {
-  const prompt = buildHintPrompt({ level, problemText, studentCode, priorHints, reinforce });
+export async function generateHint({ level, problemText, studentCode, priorHints, provider, reinforce, retrievedNotes }) {
+  const prompt = buildHintPrompt({ level, problemText, studentCode, priorHints, reinforce, retrievedNotes });
   const { text, ...meta } = await generate(prompt, provider);
   return { text, meta };
 }

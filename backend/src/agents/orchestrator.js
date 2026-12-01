@@ -73,10 +73,18 @@ export async function runHintPipeline({ studentId, key, problemText, code, provi
 
   t = now();
   const repeatedMistake = Boolean(session.lastAnalysis?.repeatedPattern);
-  const decision = hintController.explainNextLevel(session, { repeatedMistake });
+  const { decision, retrievedNotes, ragMeta } = await hintController.selectHintLevelWithContext(session, {
+    repeatedMistake,
+    problemText,
+    code,
+    limit: 3
+  });
+  const ragSummary = retrievedNotes.length
+    ? `rag=${retrievedNotes.length} note(s) [${ragMeta.problemId}]`
+    : `rag=fallback`;
   trace.push(
     step("controller", "Level Controller", "deterministic", "done", t,
-      `L${decision.highestSoFar || 0} → L${decision.level}  (step +${decision.level - decision.highestSoFar}; stalled=${decision.stalled ? "Y" : "N"}, repeated=${decision.repeatedMistake ? "Y" : "N"})`)
+      `L${decision.highestSoFar || 0} → L${decision.level}  (step +${decision.level - decision.highestSoFar}; stalled=${decision.stalled ? "Y" : "N"}, repeated=${decision.repeatedMistake ? "Y" : "N"}; ${ragSummary})`)
   );
   const level = decision.level;
 
@@ -86,7 +94,14 @@ export async function runHintPipeline({ studentId, key, problemText, code, provi
   }));
 
   t = now();
-  let { text, meta } = await mentorLLM.generateHint({ level, problemText, studentCode: code, priorHints, provider });
+  let { text, meta } = await mentorLLM.generateHint({
+    level,
+    problemText,
+    studentCode: code,
+    priorHints,
+    provider,
+    retrievedNotes
+  });
   trace.push(llmStep("hint", "Hint Agent", meta, t, `generated L${level} ${hintController.LEVELS[level]} hint`));
   let finalMeta = meta;
 
@@ -101,7 +116,8 @@ export async function runHintPipeline({ studentId, key, problemText, code, provi
     t = now();
     const retry = await mentorLLM.generateHint({
       level, problemText, studentCode: code, priorHints, provider,
-      reinforce: check.violations.join("; ")
+      reinforce: check.violations.join("; "),
+      retrievedNotes
     });
     text = retry.text;
     finalMeta = retry.meta;

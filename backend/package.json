@@ -8,7 +8,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "seed": "node src/data/seed.js"
+    "seed": "node src/data/seed.js",
+    "ingest": "node src/scripts/ingestTeachingNotes.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
