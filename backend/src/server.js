@@ -6,6 +6,7 @@ import { connectDB } from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import mentorRoutes from "./routes/mentorRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
+import knowledgeRoutes from "./routes/knowledgeRoutes.js";
 import { listProviders, DEFAULT_PROVIDER } from "./services/llmRouter.js";
 
 const app = express();
@@ -29,6 +30,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/mentor", mentorRoutes);
 app.use("/api/analytics", analyticsRoutes);
+app.use("/api/knowledge", knowledgeRoutes);
 
 const PORT = process.env.PORT || 5000;
 

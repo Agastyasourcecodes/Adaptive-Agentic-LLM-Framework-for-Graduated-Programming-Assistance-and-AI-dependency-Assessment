@@ -69,10 +69,7 @@ export default function HomePage() {
       {/* Handcrafted Playful Neo-Brutalist Hero */}
       <section className="grid lg:grid-cols-12 gap-8 lg:gap-6 items-center">
         <div className="lg:col-span-6 space-y-5">
-          <div className="section-eyebrow">
-            <Sparkles className="w-3.5 h-3.5" />
-            AACM Research · Graduated L1–L6 Scaffolding
-          </div>
+          
 
           <h1 className="font-display text-3xl sm:text-[42px] font-bold text-ink leading-[1.13]">
             Friendly AI mentorship that{" "}

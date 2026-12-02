@@ -30,11 +30,15 @@ export default function Workspace({ provider, onRunStart, onRunResult, onProblem
   const [code, setCode] = useState("");
   const [analysis, setAnalysis] = useState(null);
   const [hints, setHints] = useState([]);
+  const [browsedHintIndex, setBrowsedHintIndex] = useState(null);
   const [loading, setLoading] = useState(null);
   const [error, setError] = useState(null);
   const [resolved, setResolved] = useState(false);
 
   const currentLevel = hints.length ? Math.max(...hints.map((h) => h.level)) : 0;
+  const latestHintIndex = hints.length - 1;
+  const activeHintIndex = browsedHintIndex ?? latestHintIndex;
+  const activeHint = hints[activeHintIndex];
   const lastProvider = hints.length ? hints[hints.length - 1].provider : analysis?.provider;
   const lineCount = code ? code.split("\n").length : 1;
 
@@ -69,6 +73,7 @@ export default function Workspace({ provider, onRunStart, onRunResult, onProblem
     try {
       const res = await api.getHint(problemText, code, provider);
       setHints((prev) => [...prev, { level: res.level, text: res.text, provider: res.provider }]);
+      setBrowsedHintIndex(null);
       onRunResult?.({ kind: "hint", trace: res.trace, level: res.level });
     } catch (e) {
       setError(e.message);
@@ -103,6 +108,7 @@ export default function Workspace({ provider, onRunStart, onRunResult, onProblem
     setCode("");
     setAnalysis(null);
     setHints([]);
+    setBrowsedHintIndex(null);
     setResolved(false);
     setError(null);
     onRunResult?.({ kind: null, trace: null, level: 0 });
@@ -135,38 +141,86 @@ export default function Workspace({ provider, onRunStart, onRunResult, onProblem
         />
       </div>
 
-      <div>
-        <div className="flex items-center justify-between mb-1.5">
-          <label htmlFor="ws-code" className="text-xs font-bold uppercase tracking-wider text-ink inline-flex items-center gap-1.5">
-            <Code2 className="w-3.5 h-3.5" />
-            Your code attempt
-          </label>
-          <span className="text-[11px] font-mono font-semibold text-muted">
-            {lineCount} {lineCount === 1 ? "line" : "lines"} · never saved to DB
-          </span>
-        </div>
-        <div className="rounded-2xl overflow-hidden border-2 border-ink bg-editor shadow-brutal-sm">
-          <div className="flex items-center justify-between px-4 py-2.5 border-b-2 border-ink bg-[#2B2733]">
-            <div className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-peach border border-ink" />
-              <span className="w-3 h-3 rounded-full bg-butter border border-ink" />
-              <span className="w-3 h-3 rounded-full bg-mint border border-ink" />
-              <span className="ml-2 font-mono text-xs font-semibold text-cream">attempt.code</span>
-            </div>
-            <span className="font-mono text-[10px] uppercase tracking-wider text-lavender">
-              ephemeral buffer
+      <div className={`grid items-start gap-4 ${activeHint ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}>
+        <div className="min-w-0">
+          <div className="flex items-center justify-between mb-1.5">
+            <label htmlFor="ws-code" className="text-xs font-bold uppercase tracking-wider text-ink inline-flex items-center gap-1.5">
+              <Code2 className="w-3.5 h-3.5" />
+              Your code attempt
+            </label>
+            <span className="text-[11px] font-mono font-semibold text-muted">
+              {lineCount} {lineCount === 1 ? "line" : "lines"} · never saved to DB
             </span>
           </div>
-          <textarea
-            id="ws-code"
-            className="w-full h-48 resize-y bg-editor text-cream placeholder:text-zinc-500 font-mono text-[13px] leading-relaxed px-4 py-3 focus:outline-none disabled:opacity-60"
-            placeholder="// Paste or write your current solution attempt…"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            disabled={resolved}
-            spellCheck={false}
-          />
+          <div className="rounded-2xl overflow-hidden border-2 border-ink bg-editor shadow-brutal-sm">
+            <div className="flex items-center justify-between px-4 py-2.5 border-b-2 border-ink bg-[#2B2733]">
+              <div className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-full bg-peach border border-ink" />
+                <span className="w-3 h-3 rounded-full bg-butter border border-ink" />
+                <span className="w-3 h-3 rounded-full bg-mint border border-ink" />
+                <span className="ml-2 font-mono text-xs font-semibold text-cream">attempt.code</span>
+              </div>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-lavender">
+                ephemeral buffer
+              </span>
+            </div>
+            <textarea
+              id="ws-code"
+              className="w-full h-48 resize-y bg-editor text-cream placeholder:text-zinc-500 font-mono text-[13px] leading-relaxed px-4 py-3 focus:outline-none disabled:opacity-60"
+              placeholder="// Paste or write your current solution attempt…"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              disabled={resolved}
+              spellCheck={false}
+            />
+          </div>
         </div>
+
+        {activeHint && (
+          <section aria-label="Hint history" className="min-w-0 rounded-2xl border-2 border-ink bg-cream p-3 shadow-brutal-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-xs font-display font-bold text-ink uppercase tracking-wider">
+                AI Mentor Response
+              </h2>
+              <span aria-live="polite" className="text-xs font-mono font-semibold text-muted">
+                Hint {activeHintIndex + 1} of {hints.length}
+              </span>
+            </div>
+            <div className="my-2 flex flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
+              <span className="level-badge">
+                L{activeHint.level} — {LEVEL_NAMES[activeHint.level]}
+              </span>
+              <ProviderChip info={activeHint.provider} />
+            </div>
+            <div
+              key={activeHintIndex}
+              role="region"
+              tabIndex={0}
+              aria-label="Hint text"
+              className="max-h-40 overflow-y-auto whitespace-pre-wrap text-sm font-medium leading-relaxed text-ink [overflow-wrap:anywhere]"
+            >
+              {activeHint.text}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="btn-secondary px-3 py-1 text-xs"
+                disabled={activeHintIndex === 0}
+                onClick={() => setBrowsedHintIndex(activeHintIndex - 1)}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                className="btn-secondary px-3 py-1 text-xs"
+                disabled={activeHintIndex === latestHintIndex}
+                onClick={() => setBrowsedHintIndex(activeHintIndex + 1)}
+              >
+                Next
+              </button>
+            </div>
+          </section>
+        )}
       </div>
 
       {error && (
@@ -224,27 +278,6 @@ export default function Workspace({ provider, onRunStart, onRunResult, onProblem
             </span>
           </div>
           <p className="text-ink leading-relaxed font-medium">{analysis.summary}</p>
-        </div>
-      )}
-
-      {hints.length > 0 && (
-        <div className="space-y-3 pt-2 border-t-2 border-ink">
-          <p className="text-xs font-display font-bold text-ink uppercase tracking-wider">
-            AI Mentor Response
-          </p>
-          <div className="space-y-3">
-            {hints.map((h, i) => (
-              <div key={i} className="rounded-2xl border-2 border-ink bg-cream p-4 shadow-brutal-sm animate-fade-up">
-                <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
-                  <span className="level-badge">
-                    L{h.level} — {LEVEL_NAMES[h.level]}
-                  </span>
-                  <ProviderChip info={h.provider} />
-                </div>
-                <p className="text-sm text-ink whitespace-pre-wrap leading-relaxed font-medium">{h.text}</p>
-              </div>
-            ))}
-          </div>
         </div>
       )}
 

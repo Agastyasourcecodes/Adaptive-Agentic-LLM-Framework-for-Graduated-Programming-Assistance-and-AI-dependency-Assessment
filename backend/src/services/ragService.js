@@ -8,10 +8,45 @@
  * standard prompt.
  */
 import TeachingNoteChunk from "../models/TeachingNoteChunk.js";
+import KnowledgeDocument from "../models/KnowledgeDocument.js";
 import { embedText } from "./embeddingService.js";
 
 export const ATLAS_VECTOR_INDEX_NAME =
   process.env.ATLAS_VECTOR_INDEX_NAME || "teaching_notes_vector_index";
+
+const PERSONAL_NOTE_LEVEL = 6;
+
+function cosineSimilarity(first, second) {
+  let dot = 0;
+  let firstNorm = 0;
+  let secondNorm = 0;
+  for (let i = 0; i < first.length; i++) {
+    dot += first[i] * second[i];
+    firstNorm += first[i] ** 2;
+    secondNorm += second[i] ** 2;
+  }
+  return dot / Math.sqrt(firstNorm * secondNorm);
+}
+
+async function retrievePersonalNote(studentId, { embedding, provider, model }) {
+  // Owner and enabled state are read from MongoDB on each lookup. This bounded
+  // library shares the RAG query vector and needs no additional Atlas index.
+  const documents = await KnowledgeDocument.find({ owner: studentId, enabled: true })
+    .select("+chunks").sort({ createdAt: -1 }).limit(10).lean();
+  let best = null;
+  let bestScore = 0.5;
+  for (const document of documents) {
+    for (const chunk of document.chunks) {
+      if (chunk.embeddingModel !== `${provider}:${model}` || chunk.embedding.length !== embedding.length) continue;
+      const score = cosineSimilarity(embedding, chunk.embedding);
+      if (score > bestScore) {
+        bestScore = score;
+        best = { minHintLevel: PERSONAL_NOTE_LEVEL, content: chunk.content, personal: true };
+      }
+    }
+  }
+  return best;
+}
 
 /**
  * Retrieve up to `limit` (max 3) relevant teaching-note chunks for the given
@@ -20,6 +55,7 @@ export const ATLAS_VECTOR_INDEX_NAME =
 export async function retrieveTeachingNotes({
   problemId,
   problemText,
+  studentId,
   code = "",
   hintLevel,
   limit = 3
@@ -33,7 +69,7 @@ export async function retrieveTeachingNotes({
       code ? `Student attempt:\n${code.slice(0, 400)}` : ""
     ].filter(Boolean);
 
-    const { embedding } = await embedText(queryParts.join("\n\n"), {
+    const query = await embedText(queryParts.join("\n\n"), {
       taskType: "RETRIEVAL_QUERY"
     });
 
@@ -47,12 +83,12 @@ export async function retrieveTeachingNotes({
           }
         : { minHintLevel: { $lte: safeLevel } };
 
-    const chunks = await TeachingNoteChunk.aggregate([
+    const curatedSearch = TeachingNoteChunk.aggregate([
       {
         $vectorSearch: {
           index: ATLAS_VECTOR_INDEX_NAME,
           path: "embedding",
-          queryVector: embedding,
+          queryVector: query.embedding,
           numCandidates: Math.max(safeLimit * 12, 36),
           limit: safeLimit,
           filter
@@ -69,12 +105,25 @@ export async function retrieveTeachingNotes({
           score: { $meta: "vectorSearchScore" }
         }
       }
-    ]);
+    ]).exec().catch(() => {
+      console.warn("[rag] Curated vector search unavailable.");
+      return [];
+    });
+    // An arbitrary upload can contain a full solution. Raw uploads are
+    // eligible only at L6, after the controller has selected the level.
+    const personalSearch = studentId && safeLevel === PERSONAL_NOTE_LEVEL
+      ? retrievePersonalNote(studentId, query).catch(() => {
+        console.warn("[rag] Personal vector search unavailable.");
+        return null;
+      })
+      : null;
+    const [curated, personal] = await Promise.all([curatedSearch, personalSearch]);
+    const chunks = personal ? [personal, ...curated].slice(0, safeLimit) : curated;
 
     return {
-      chunks: Array.isArray(chunks) ? chunks.slice(0, safeLimit) : [],
-      usedFallback: !chunks || chunks.length === 0,
-      reason: !chunks || chunks.length === 0 ? "no matching chunks" : null
+      chunks,
+      usedFallback: chunks.length === 0,
+      reason: chunks.length === 0 ? "no matching chunks" : null
     };
   } catch (err) {
     console.warn(`[rag] Vector retrieval failed (${err.message}); falling back to base prompt.`);

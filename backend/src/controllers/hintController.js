@@ -83,7 +83,7 @@ export function decideNextLevel(session, opts = {}) {
  */
 export async function selectHintLevelWithContext(
   session,
-  { repeatedMistake = false, problemId = null, problemText = "", code = "", limit = 3 } = {}
+  { repeatedMistake = false, problemId = null, problemText = "", code = "", studentId, limit = 3 } = {}
 ) {
   const decision = explainNextLevel(session, { repeatedMistake });
   const text = problemText || session.problemText || "";
@@ -92,6 +92,7 @@ export async function selectHintLevelWithContext(
   const rag = await retrieveTeachingNotes({
     problemId: resolvedProblemId,
     problemText: text,
+    studentId,
     code,
     hintLevel: decision.level,
     limit: Math.min(3, limit)

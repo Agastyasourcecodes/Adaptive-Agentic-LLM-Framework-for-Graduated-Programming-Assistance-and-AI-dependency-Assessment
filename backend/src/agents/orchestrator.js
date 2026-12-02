@@ -75,6 +75,7 @@ export async function runHintPipeline({ studentId, key, problemText, code, provi
   const repeatedMistake = Boolean(session.lastAnalysis?.repeatedPattern);
   const { decision, retrievedNotes, ragMeta } = await hintController.selectHintLevelWithContext(session, {
     repeatedMistake,
+    studentId,
     problemText,
     code,
     limit: 3
@@ -88,10 +89,10 @@ export async function runHintPipeline({ studentId, key, problemText, code, provi
   );
   const level = decision.level;
 
-  const priorHints = session.hintsGiven.map((lvl, idx) => ({
-    level: lvl,
-    text: session[`hintText_${idx}`] || ""
-  }));
+  const priorHints = session.hintsGiven.flatMap((lvl, idx) => {
+    const text = session[`hintText_${idx}`];
+    return text ? [{ level: lvl, text }] : [];
+  });
 
   t = now();
   let { text, meta } = await mentorLLM.generateHint({
@@ -135,7 +136,11 @@ export async function runHintPipeline({ studentId, key, problemText, code, provi
 
   t = now();
   hintController.recordHintGiven(session, level);
-  session[`hintText_${session.hintsGiven.length - 1}`] = text;
+  // Re-fetch personal context on future requests so disabled or deleted notes
+  // cannot return indirectly through the prior-hints prompt.
+  if (!retrievedNotes.some((note) => note.personal)) {
+    session[`hintText_${session.hintsGiven.length - 1}`] = text;
+  }
   const tth = hintController.timeToFirstHelpSeconds(session);
   trace.push(
     step("telemetry", "Telemetry Recorder", "deterministic", "done", t,

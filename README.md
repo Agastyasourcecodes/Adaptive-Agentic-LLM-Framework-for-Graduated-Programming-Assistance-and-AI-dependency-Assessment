@@ -84,7 +84,7 @@ API isn't retried on every click. API keys live only in `backend/.env` and are n
 
 ## Prerequisites
 
-1. **Node.js** 18+
+1. **Node.js** 22.3+ (required by the Knowledge Base PDF extractor)
 2. **MongoDB** running locally (or a connection string to any MongoDB instance)
 3. **Ollama** installed locally: https://ollama.com
 4. A Qwen coding model pulled into Ollama, e.g.:
@@ -181,6 +181,12 @@ History records store only: `problem, attempts, aiIterations, highestHint, timeT
 ---
 
 ## RAG Pipeline (MongoDB Atlas Vector Search)
+
+### Personal Knowledge Base
+
+From the signed-in workspace, upload or drop PDF, DOCX, TXT, or Markdown notes. Each account can store up to 10 documents. Each file can be up to 5 MB and contain up to 12,000 extracted characters. PDFs need a searchable text layer and can have up to 50 pages. TXT and Markdown use UTF-8.
+
+The original file is discarded after extraction. The configured embedding provider receives the extracted chunks. You can preview the extracted text or disable and delete documents from the workspace. At L6, the existing hint pipeline can send the best matching enabled excerpt from the signed-in account to the configured hint provider. Personal retrieval reuses the hint query embedding and works without an additional Atlas index. Uploads may contain complete solutions, so they are eligible only at L6. Level selection, the Level Guard, and AI-dependency scoring still apply as before.
 
 The backend augments graduated hints with curated teaching notes retrieved via **MongoDB Atlas Vector Search** (`$vectorSearch`). After `hintController.js` selects the next hint level (`L1`–`L6`), `selectHintLevelWithContext` queries up to **3** relevant chunks for the current problem whose `minHintLevel` is `<= selectedLevel`. If vector search fails or returns no results, the pipeline falls back transparently to the base hint prompt.
 

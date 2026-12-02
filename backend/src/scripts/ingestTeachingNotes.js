@@ -4,25 +4,7 @@ import { connectDB } from "../config/db.js";
 import TeachingNoteChunk from "../models/TeachingNoteChunk.js";
 import { TEACHING_NOTES } from "../data/teachingNotes.js";
 import { embedText, EMBEDDING_DIMENSIONS } from "../services/embeddingService.js";
-
-/**
- * Split long teaching notes into overlapping character chunks while keeping
- * short notes intact as a single chunk.
- */
-function chunkText(text, maxChars = 700, overlap = 100) {
-  const clean = text.trim();
-  if (clean.length <= maxChars) return [clean];
-
-  const chunks = [];
-  let start = 0;
-  while (start < clean.length) {
-    const end = Math.min(clean.length, start + maxChars);
-    chunks.push(clean.slice(start, end).trim());
-    if (end >= clean.length) break;
-    start = Math.max(start + 1, end - overlap);
-  }
-  return chunks;
-}
+import { chunkText } from "../services/chunkText.js";
 
 async function run() {
   const reset = process.argv.includes("--reset");

@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { BarChart3 } from "lucide-react";
 import Workspace from "../components/Workspace";
+import KnowledgeBase from "../components/KnowledgeBase";
 import ModelSelector from "../components/ModelSelector";
 import AgentPipeline from "../components/AgentPipeline";
 import LevelLadder from "../components/LevelLadder";
@@ -97,8 +98,9 @@ export default function WorkspacePage() {
       </section>
 
       <section className="grid lg:grid-cols-3 gap-6 items-start">
-        <div className="lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <Workspace provider={provider} onRunStart={handleRunStart} onRunResult={handleRunResult} />
+          <KnowledgeBase />
         </div>
         <div className="space-y-6">
           <AgentPipeline running={running} trace={trace} kind={traceKind} />

@@ -11,13 +11,14 @@ export class ApiError extends Error {
 }
 
 async function request(path, options = {}) {
+  const { headers, ...init } = options;
   const res = await fetch(`${BASE}${path}`, {
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
-      ...(options.headers || {})
+      ...headers
     },
-    ...options
+    ...init
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -46,6 +47,26 @@ export const api = {
     }),
 
   getMe: () => request("/auth/me"),
+
+  listKnowledgeDocuments: () => request("/knowledge"),
+
+  getKnowledgeDocument: (id) => request(`/knowledge/${id}`),
+
+  uploadKnowledgeDocument: (file) => request("/knowledge", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "X-Document-Name": encodeURIComponent(file.name)
+    },
+    body: file
+  }),
+
+  updateKnowledgeDocument: (id, enabled) => request(`/knowledge/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ enabled })
+  }),
+
+  deleteKnowledgeDocument: (id) => request(`/knowledge/${id}`, { method: "DELETE" }),
 
   // Mentor & Analytics (studentId derived from verified JWT on server)
   analyze: (problemText, code, provider) =>

@@ -14,13 +14,14 @@ async function fetchWithTimeout(url, options, ms) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), ms);
   try {
-    return await fetch(url, { ...options, signal: ctrl.signal });
+    const signal = options.signal ? AbortSignal.any([ctrl.signal, options.signal]) : ctrl.signal;
+    return await fetch(url, { ...options, signal });
   } finally {
     clearTimeout(t);
   }
 }
 
-async function embedWithGemini(text, taskType = "RETRIEVAL_DOCUMENT") {
+async function embedWithGemini(text, taskType, signal) {
   const apiKey = env("GEMINI_API_KEY", "");
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY is not configured");
@@ -34,6 +35,7 @@ async function embedWithGemini(text, taskType = "RETRIEVAL_DOCUMENT") {
     `${base}/models/${model}:embedContent`,
     {
       method: "POST",
+      signal,
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey
@@ -64,7 +66,7 @@ async function embedWithGemini(text, taskType = "RETRIEVAL_DOCUMENT") {
   return { embedding: values, model, provider: "gemini" };
 }
 
-async function embedWithOllama(text) {
+async function embedWithOllama(text, signal) {
   const base = env("OLLAMA_BASE_URL", "http://127.0.0.1:11434");
   const model = env("OLLAMA_EMBEDDING_MODEL", "nomic-embed-text");
   const timeoutMs = Number(env("EMBEDDING_TIMEOUT_MS", 15000));
@@ -73,6 +75,7 @@ async function embedWithOllama(text) {
     `${base}/api/embed`,
     {
       method: "POST",
+      signal,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ model, input: text })
     },
@@ -98,9 +101,9 @@ async function embedWithOllama(text) {
 /**
  * Generate a 768-dim (configurable) embedding vector for `text`.
  * @param {string} text
- * @param {{ taskType?: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY" }} opts
+ * @param {{ taskType?: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY", signal?: AbortSignal }} opts
  */
-export async function embedText(text, { taskType = "RETRIEVAL_DOCUMENT" } = {}) {
+export async function embedText(text, { taskType = "RETRIEVAL_DOCUMENT", signal } = {}) {
   const cleaned = (text || "").trim();
   if (!cleaned) throw new Error("Cannot embed empty text");
 
@@ -108,10 +111,11 @@ export async function embedText(text, { taskType = "RETRIEVAL_DOCUMENT" } = {}) 
 
   if (preferred === "gemini") {
     try {
-      return await embedWithGemini(cleaned, taskType);
+      return await embedWithGemini(cleaned, taskType, signal);
     } catch (geminiErr) {
+      signal?.throwIfAborted();
       try {
-        return await embedWithOllama(cleaned);
+        return await embedWithOllama(cleaned, signal);
       } catch (ollamaErr) {
         throw new Error(`${geminiErr.message}; Ollama fallback also failed: ${ollamaErr.message}`);
       }
@@ -119,10 +123,11 @@ export async function embedText(text, { taskType = "RETRIEVAL_DOCUMENT" } = {}) 
   }
 
   try {
-    return await embedWithOllama(cleaned);
+    return await embedWithOllama(cleaned, signal);
   } catch (ollamaErr) {
+    signal?.throwIfAborted();
     if (env("GEMINI_API_KEY", "")) {
-      return await embedWithGemini(cleaned, taskType);
+      return await embedWithGemini(cleaned, taskType, signal);
     }
     throw ollamaErr;
   }
