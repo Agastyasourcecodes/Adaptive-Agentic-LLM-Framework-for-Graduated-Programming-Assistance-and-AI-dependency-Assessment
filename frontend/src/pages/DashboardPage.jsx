@@ -32,12 +32,11 @@ export default function DashboardPage() {
       <section>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div>
-            <div className="section-eyebrow mb-2">Telemetry &amp; Assessment</div>
             <h1 className="font-display text-3xl font-bold text-ink">
               Analytics Dashboard
             </h1>
             <p className="text-sm text-graphite font-medium mt-1">
-              Longitudinal progression across Coding Skill, AI Dependency (ADS), and H / I / R / T metrics.
+              See your current coding skill and how it has changed as you practice.
             </p>
           </div>
           <Link to="/workspace" className="btn-primary self-start sm:self-auto">
@@ -64,16 +63,13 @@ export default function DashboardPage() {
         <ProblemMetricsPanel />
       </section>
 
-      <section>
-        <div className="mb-4">
-          <div className="section-eyebrow mb-2">Methodology</div>
-          <h2 className="font-display text-2xl font-bold text-ink">Research Equations</h2>
-        </div>
-        <div className="grid md:grid-cols-2 gap-6">
+      <details className="surface-panel p-4 sm:p-5">
+        <summary className="cursor-pointer font-display font-bold text-ink">How scores are calculated</summary>
+        <div className="mt-4 grid gap-6 md:grid-cols-2">
           <ResearchPanel research={dashboard?.research} />
           <AdsCompositionDiagram research={dashboard?.research} />
         </div>
-      </section>
+      </details>
     </main>
   );
 }

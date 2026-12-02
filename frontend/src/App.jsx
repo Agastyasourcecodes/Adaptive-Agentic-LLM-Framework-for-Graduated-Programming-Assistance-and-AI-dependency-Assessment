@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate } from "react-router-dom";
+import { lazy, Suspense } from "react";
 import { AuthProvider } from "./context/AuthContext";
 import AnimatedBackground from "./components/AnimatedBackground";
 import Header from "./components/Header";
@@ -8,6 +9,8 @@ import DashboardPage from "./pages/DashboardPage";
 import WorkspacePage from "./pages/WorkspacePage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+
+const CodingLabPage = lazy(() => import("./pages/CodingLabPage"));
 
 export default function App() {
   return (
@@ -37,6 +40,13 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+            <Route path="/coding-lab" element={
+              <ProtectedRoute>
+                <Suspense fallback={<p role="status" className="p-6 text-sm">Loading the coding lab…</p>}>
+                  <CodingLabPage />
+                </Suspense>
+              </ProtectedRoute>
+            } />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>

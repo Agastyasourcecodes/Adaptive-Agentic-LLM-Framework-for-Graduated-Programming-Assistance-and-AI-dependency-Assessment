@@ -180,6 +180,14 @@ History records store only: `problem, attempts, aiIterations, highestHint, timeT
 
 ---
 
+## Run code in the workspace
+
+The language picker includes browser runners for JavaScript, Java, C++, and Python. These run in a web worker without Docker or Piston. JavaScript uses `console.log()` for output. The other browser runners support basic single-file exercises, optional standard input, and a limited set of libraries. For example, C++ supports basic `iostream` exercises but lacks much of the STL, and Java supports common introductory classes and collections.
+
+For full toolchains or additional languages, connect a [Piston execution service](https://github.com/engineer-man/piston#self-hosting). The workspace lists the available languages and versions under **Execution service**.
+
+Set `PISTON_API_URL` in `backend/.env` to the service's API base, such as `http://127.0.0.1:2000/api/v2` for a self-hosted instance. If the service requires bearer authentication, also set `PISTON_API_TOKEN`. Restart the AACM backend and reload the workspace. The execution service receives source code and optional standard input for each run.
+
 ## RAG Pipeline (MongoDB Atlas Vector Search)
 
 ### Personal Knowledge Base

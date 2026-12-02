@@ -2,16 +2,17 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 
 const COLORS = ["#2D5A88", "#D95338", "#B76E14", "#1E7A58"];
 
-export default function TrendChart({ data, lines, height = 220 }) {
+export default function TrendChart({ data, lines, height = 220, xLabel }) {
   if (!data || data.length === 0) {
     return <p className="text-sm text-muted font-medium">No history yet — solve a few problems to see trends.</p>;
   }
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <LineChart data={data} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
+      <LineChart data={data} margin={{ top: 5, right: 10, left: -10, bottom: xLabel ? 17 : 0 }}>
         <CartesianGrid stroke="#E6DEC8" vertical={false} />
         <XAxis
           dataKey="index"
+          label={xLabel ? { value: xLabel, position: "insideBottom", offset: -11, fontSize: 11 } : undefined}
           tick={{ fontSize: 11, fill: "#44403C", fontWeight: 600 }}
           tickLine={false}
           axisLine={{ stroke: "#1C1917", strokeWidth: 1.5 }}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Sparkles, SearchCode, CheckCircle2, Clock, RotateCcw, AlertTriangle, AlertCircle, Code2 } from "lucide-react";
 import api from "../api/client";
+import AttemptRunner from "./AttemptRunner";
 
 const LEVEL_NAMES = {
   1: "Nudge",
@@ -34,6 +35,7 @@ export default function Workspace({ provider, onRunStart, onRunResult, onProblem
   const [loading, setLoading] = useState(null);
   const [error, setError] = useState(null);
   const [resolved, setResolved] = useState(false);
+  const [runnerKey, setRunnerKey] = useState(0);
 
   const currentLevel = hints.length ? Math.max(...hints.map((h) => h.level)) : 0;
   const latestHintIndex = hints.length - 1;
@@ -106,6 +108,7 @@ export default function Workspace({ provider, onRunStart, onRunResult, onProblem
   function resetWorkspace() {
     setProblemText("");
     setCode("");
+    setRunnerKey((key) => key + 1);
     setAnalysis(null);
     setHints([]);
     setBrowsedHintIndex(null);
@@ -115,25 +118,15 @@ export default function Workspace({ provider, onRunStart, onRunResult, onProblem
   }
 
   return (
-    <div className="surface-panel p-5 sm:p-6 space-y-5">
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-ink/20">
-        <div className="card-title mb-0">Coding Workspace</div>
-        {currentLevel > 0 ? (
-          <span className="level-badge">
-            L{currentLevel} — {LEVEL_NAMES[currentLevel]}
-          </span>
-        ) : (
-          <span className="text-xs font-mono font-semibold text-muted">No hints revealed yet</span>
-        )}
-      </div>
-
+    <div className="surface-panel p-3 sm:p-4 space-y-3">
       <div>
-        <label htmlFor="ws-problem" className="text-xs font-bold uppercase tracking-wider text-ink block mb-1.5">
-          Problem statement
-        </label>
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <label htmlFor="ws-problem" className="text-xs font-bold text-ink">Problem statement</label>
+          {currentLevel > 0 && <span className="level-badge">L{currentLevel} — {LEVEL_NAMES[currentLevel]}</span>}
+        </div>
         <textarea
           id="ws-problem"
-          className="input-field h-24 resize-y font-sans leading-relaxed"
+          className="input-field block h-16 resize-y py-2 font-sans leading-relaxed"
           placeholder="Paste the coding problem statement here…"
           value={problemText}
           onChange={(e) => setProblemText(e.target.value)}
@@ -143,25 +136,14 @@ export default function Workspace({ provider, onRunStart, onRunResult, onProblem
 
       <div className={`grid items-start gap-4 ${activeHint ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}>
         <div className="min-w-0">
-          <div className="flex items-center justify-between mb-1.5">
-            <label htmlFor="ws-code" className="text-xs font-bold uppercase tracking-wider text-ink inline-flex items-center gap-1.5">
-              <Code2 className="w-3.5 h-3.5" />
-              Your code attempt
-            </label>
-            <span className="text-[11px] font-mono font-semibold text-muted">
-              {lineCount} {lineCount === 1 ? "line" : "lines"} · never saved to DB
-            </span>
-          </div>
           <div className="rounded-2xl overflow-hidden border-2 border-ink bg-editor shadow-brutal-sm">
-            <div className="flex items-center justify-between px-4 py-2.5 border-b-2 border-ink bg-[#2B2733]">
-              <div className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-full bg-peach border border-ink" />
-                <span className="w-3 h-3 rounded-full bg-butter border border-ink" />
-                <span className="w-3 h-3 rounded-full bg-mint border border-ink" />
-                <span className="ml-2 font-mono text-xs font-semibold text-cream">attempt.code</span>
-              </div>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-lavender">
-                ephemeral buffer
+            <div className="flex items-center justify-between gap-2 border-b border-white/15 bg-[#2B2733] px-3 py-2">
+              <label htmlFor="ws-code" className="inline-flex items-center gap-1.5 text-xs font-semibold text-cream">
+                <Code2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                Your code attempt
+              </label>
+              <span className="text-right font-mono text-[10px] text-lavender">
+                {lineCount} {lineCount === 1 ? "line" : "lines"} · never saved to DB
               </span>
             </div>
             <textarea
@@ -174,6 +156,7 @@ export default function Workspace({ provider, onRunStart, onRunResult, onProblem
               spellCheck={false}
             />
           </div>
+          <AttemptRunner key={runnerKey} code={code} />
         </div>
 
         {activeHint && (

@@ -9,11 +9,21 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@codemirror/lang-cpp": "^6.0.3",
+    "@codemirror/lang-java": "^6.0.2",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/state": "^6.7.6",
+    "codemirror": "^6.0.2",
+    "java-runner": "https://codeload.github.com/ChrisMayfield/java-runner/tar.gz/e84e6dc71915b98ee3b9ead8911ea22beb0d9f2b",
+    "JSCPP": "^2.0.9",
     "lucide-react": "^1.85.0",
+    "quickjs-emscripten": "^0.32.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.26.0",
-    "recharts": "^2.12.7"
+    "recharts": "^2.12.7",
+    "skulpt": "^1.2.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.1",

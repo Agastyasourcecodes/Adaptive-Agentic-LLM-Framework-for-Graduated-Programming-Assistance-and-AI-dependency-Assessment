@@ -78,29 +78,24 @@ export default function WorkspacePage() {
   }
 
   return (
-    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-10 animate-fade-up">
-      <section className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <div className="section-eyebrow mb-2">Interactive Lab</div>
-            <h1 className="font-display text-3xl font-bold text-ink">Workspace</h1>
-            <p className="text-sm text-graphite font-medium mt-1">
-              Analyze your attempt, step through graduated L1–L6 hints, and submit when finished.
-            </p>
-          </div>
-          <Link to="/dashboard" className="btn-secondary self-start sm:self-auto">
+    <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-3 pb-8 sm:pt-4 space-y-4 sm:space-y-6 animate-fade-up">
+      <section className="grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-5">
+        <div className="flex min-h-9 items-center justify-between gap-2">
+          <h1 className="font-display text-2xl font-bold leading-tight text-ink">Workspace</h1>
+          <Link to="/dashboard" className="btn-ghost px-2 py-1.5 text-xs">
             <BarChart3 className="w-4 h-4" />
-            View Dashboard
+            Dashboard
           </Link>
         </div>
 
-        <ModelSelector providers={providers} value={provider} onChange={choose} disabled={running !== null} />
+        <KnowledgeBase>
+          <ModelSelector providers={providers} value={provider} onChange={choose} disabled={running !== null} />
+        </KnowledgeBase>
       </section>
 
-      <section className="grid lg:grid-cols-3 gap-6 items-start">
-        <div className="min-w-0 space-y-6 lg:col-span-2">
+      <section className="grid lg:grid-cols-3 gap-4 items-start">
+        <div className="min-w-0 lg:col-span-2">
           <Workspace provider={provider} onRunStart={handleRunStart} onRunResult={handleRunResult} />
-          <KnowledgeBase />
         </div>
         <div className="space-y-6">
           <AgentPipeline running={running} trace={trace} kind={traceKind} />

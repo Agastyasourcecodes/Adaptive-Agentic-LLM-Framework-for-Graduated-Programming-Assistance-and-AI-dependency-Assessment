@@ -48,6 +48,14 @@ export const api = {
 
   getMe: () => request("/auth/me"),
 
+  getRunnerLanguages: (signal) => request("/runner/languages", { signal }),
+
+  runAttempt: ({ language, version, code, stdin }, signal) => request("/runner/run", {
+    method: "POST",
+    body: JSON.stringify({ language, version, code, stdin }),
+    signal
+  }),
+
   listKnowledgeDocuments: () => request("/knowledge"),
 
   getKnowledgeDocument: (id) => request(`/knowledge/${id}`),

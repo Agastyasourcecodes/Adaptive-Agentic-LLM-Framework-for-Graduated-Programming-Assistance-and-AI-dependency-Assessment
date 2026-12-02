@@ -18,6 +18,9 @@
  */
 
 const env = (k, d) => process.env[k] || d;
+const ollamaBase = () => env("OLLAMA_BASE_URL", "http://127.0.0.1:11434");
+const geminiBase = () => env("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta");
+const groqBase = () => env("GROQ_BASE_URL", "https://api.groq.com/openai/v1");
 
 class ProviderError extends Error {
   constructor(kind, message, status = null) {
@@ -132,10 +135,7 @@ const PROVIDERS = {
     configured: () => true,
 
     async call(prompt) {
-      const base = env(
-        "OLLAMA_BASE_URL",
-        "http://127.0.0.1:11434"
-      );
+      const base = ollamaBase();
 
       const res = await fetchWithTimeout(
         `${base}/api/generate`,
@@ -188,10 +188,7 @@ const PROVIDERS = {
       Boolean(env("GEMINI_API_KEY")),
 
     async call(prompt) {
-      const base = env(
-        "GEMINI_BASE_URL",
-        "https://generativelanguage.googleapis.com/v1beta"
-      );
+      const base = geminiBase();
 
       const res = await fetchWithTimeout(
         `${base}/models/${PROVIDERS.gemini.model()}:generateContent`,
@@ -267,10 +264,7 @@ const PROVIDERS = {
       Boolean(env("GROQ_API_KEY")),
 
     async call(prompt) {
-      const base = env(
-        "GROQ_BASE_URL",
-        "https://api.groq.com/openai/v1"
-      );
+      const base = groqBase();
 
       const key = env("GROQ_API_KEY");
 
@@ -353,6 +347,87 @@ export function listProviders() {
     cooldownSeconds: remainingCooldown(p.id),
     isDefault: p.id === DEFAULT_PROVIDER
   }));
+}
+
+function streamingRequest(id, model, prompt) {
+  const headers = { "Content-Type": "application/json" };
+  if (id === "qwen") {
+    return [`${ollamaBase()}/api/generate`, headers, {
+      model, prompt, stream: true, options: { temperature: 0.2, num_predict: 4096 }
+    }];
+  }
+  if (id === "gemini") {
+    headers["x-goog-api-key"] = env("GEMINI_API_KEY");
+    return [`${geminiBase()}/models/${model}:streamGenerateContent?alt=sse`, headers, {
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.2, maxOutputTokens: 4096 }
+    }];
+  }
+  headers.Authorization = `Bearer ${env("GROQ_API_KEY")}`;
+  return [`${groqBase()}/chat/completions`, headers, {
+    model, messages: [{ role: "user", content: prompt }], temperature: 0.2, stream: true
+  }];
+}
+
+async function* streamRecords(body, ndjson) {
+  const decoder = new TextDecoder();
+  const separator = ndjson ? /\r?\n/ : /\r?\n\r?\n/;
+  let pending = "";
+  for await (const chunk of body) {
+    const frames = (pending + decoder.decode(chunk, { stream: true })).split(separator);
+    pending = frames.pop();
+    for (const frame of frames) yield frame;
+    if (pending.length > 256000) throw new Error("Provider sent an oversized stream record.");
+  }
+  pending += decoder.decode();
+  if (pending.trim()) yield pending;
+}
+
+// The lab calls providers directly. It never uses the mentor fallback or cooldown state.
+export async function* streamProvider(id, prompt, signal) {
+  const provider = PROVIDERS[id];
+  if (!provider.configured()) throw new ProviderError("missing_key", "API key is not configured.");
+  const timeoutMs = id === "qwen" ? Number(env("OLLAMA_TIMEOUT_MS", 120000)) : Number(env("PROVIDER_TIMEOUT_MS", 30000));
+  const deadline = AbortSignal.timeout(timeoutMs);
+  const [url, headers, body] = streamingRequest(id, provider.model(), prompt);
+  let finished = false;
+  try {
+    const response = await fetch(url, {
+      method: "POST", headers, body: JSON.stringify(body),
+      signal: AbortSignal.any([signal, deadline])
+    });
+    if (!response.ok) {
+      await response.body?.cancel();
+      const message = response.status === 429 ? "Provider rate limit or quota reached."
+        : [401, 403].includes(response.status) ? "Provider credentials were rejected."
+          : `Provider returned HTTP ${response.status}.`;
+      throw new ProviderError("http", message);
+    }
+    for await (const frame of streamRecords(response.body, id === "qwen")) {
+      const payload = id === "qwen" ? frame.trim() : frame.split(/\r?\n/)
+        .filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trimStart()).join("\n");
+      if (!payload) continue;
+      if (payload === "[DONE]") break;
+      const data = JSON.parse(payload);
+      if (data.error) throw new ProviderError("upstream", "Provider reported a stream error.");
+      const candidate = data.candidates?.[0];
+      const choice = data.choices?.[0];
+      const text = id === "qwen" ? data.response : id === "groq" ? choice?.delta?.content
+        : candidate?.content?.parts?.filter((part) => !part.thought).map((part) => part.text || "").join("");
+      if (text) yield text;
+      const reason = id === "qwen" && data.done ? data.done_reason || "stop" : candidate?.finishReason || choice?.finish_reason;
+      if (reason) {
+        if (reason.toLowerCase() !== "stop") throw new ProviderError("incomplete", "Provider stopped before completing the solution.");
+        finished = true;
+        break;
+      }
+    }
+    if (!finished) throw new ProviderError("incomplete", "The provider stream ended early.");
+  } catch (error) {
+    if (deadline.aborted) throw new ProviderError("timeout", "Generation timed out.");
+    if (error instanceof ProviderError) throw error;
+    throw new ProviderError("network", "Could not read the provider stream.");
+  }
 }
 
 /* ---------- human-readable fallback reasons ---------- */

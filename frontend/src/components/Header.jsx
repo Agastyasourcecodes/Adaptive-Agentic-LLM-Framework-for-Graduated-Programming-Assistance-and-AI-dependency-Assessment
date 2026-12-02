@@ -50,7 +50,7 @@ export default function Header() {
           </Link>
 
           {/* Desktop Navigation + Utilities */}
-          <div className="hidden md:flex items-center gap-1.5 shrink-0">
+          <div className="hidden lg:flex items-center gap-1.5 shrink-0">
             <nav className="flex items-center gap-1 mr-2" aria-label="Primary">
               <NavLink to="/" end className={navLinkClass}>
                 Overview
@@ -61,6 +61,7 @@ export default function Header() {
               <NavLink to="/workspace" className={navLinkClass}>
                 Workspace
               </NavLink>
+              <NavLink to="/coding-lab" className={navLinkClass}>Coding Lab</NavLink>
             </nav>
 
             <a
@@ -108,7 +109,7 @@ export default function Header() {
           {/* Mobile Menu Button */}
           <button
             type="button"
-            className="md:hidden btn-secondary p-2 rounded-xl"
+            className="lg:hidden btn-secondary p-2 rounded-xl"
             onClick={() => setMobileOpen((o) => !o)}
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
@@ -119,7 +120,7 @@ export default function Header() {
 
         {/* Mobile Drawer */}
         {mobileOpen && (
-          <div className="md:hidden mt-3 pt-3 border-t border-ink/20 space-y-3 animate-fade-up">
+          <div className="lg:hidden mt-3 pt-3 border-t border-ink/20 space-y-3 animate-fade-up">
             <nav className="flex flex-col gap-1.5" aria-label="Mobile navigation">
               <NavLink to="/" end className={navLinkClass} onClick={() => setMobileOpen(false)}>
                 Overview
@@ -130,6 +131,7 @@ export default function Header() {
               <NavLink to="/workspace" className={navLinkClass} onClick={() => setMobileOpen(false)}>
                 Workspace
               </NavLink>
+              <NavLink to="/coding-lab" className={navLinkClass} onClick={() => setMobileOpen(false)}>Coding Lab</NavLink>
             </nav>
 
             <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-ink/20">

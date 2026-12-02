@@ -7,6 +7,8 @@ import authRoutes from "./routes/authRoutes.js";
 import mentorRoutes from "./routes/mentorRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
 import knowledgeRoutes from "./routes/knowledgeRoutes.js";
+import runnerRoutes from "./routes/runnerRoutes.js";
+import labRoutes from "./routes/labRoutes.js";
 import { listProviders, DEFAULT_PROVIDER } from "./services/llmRouter.js";
 
 const app = express();
@@ -31,6 +33,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/mentor", mentorRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/knowledge", knowledgeRoutes);
+app.use("/api/runner", runnerRoutes);
+app.use("/api/lab", labRoutes);
 
 const PORT = process.env.PORT || 5000;
 
